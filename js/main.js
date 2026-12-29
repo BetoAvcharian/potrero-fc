@@ -1,0 +1,12 @@
+/* Arranque y bucle principal. */
+(async function () {
+  'use strict';
+  const $ = UI.$; let alm = null; try { alm = window.localStorage; alm.getItem('x'); } catch (e) { alm = null; } Club.configurar({ almacen: alm }); Club.cargar(); Audio2010.volumen(Club.S.ajustes); $('#app').classList.toggle('quieta', !!Club.S.ajustes.reducir);
+  $('#girar').innerHTML = '<svg class="tel" viewBox="0 0 60 100"><rect x="6" y="3" width="48" height="94" rx="9" fill="#17324D"/><rect x="12" y="13" width="36" height="70" fill="#5DB53C"/><path d="M12 48H48" stroke="#fff" stroke-width="2"/><circle cx="30" cy="48" r="8" fill="none" stroke="#fff" stroke-width="2"/></svg><h2>Girá el celu</h2><p>Potrero FC se juega en horizontal.</p>' + UI.btn('girarIgual', 'No me gira la pantalla', 'azul'); UI.acc.girarIgual = () => { UI.pant.giro = true; Juego.medir(); };
+  try { await Promise.race([Promise.all([document.fonts.load('20px "Lilita One"'), document.fonts.load('800 16px Nunito')]), new Promise(r => setTimeout(r, 1800))]); } catch (e) { /* sigue con la letra del sistema */ }
+  let rend; try { rend = new THREE.WebGLRenderer({ canvas: $('#lienzo'), antialias: (devicePixelRatio || 1) < 2, powerPreference: 'high-performance' }); } catch (e) { $('#carga-txt').textContent = 'Este navegador no puede mostrar gráficos 3D. Probá con Chrome o Safari actualizados.'; return; }
+  $('#lienzo').addEventListener('webglcontextlost', e => { e.preventDefault(); Club.guardar(); $('#cargando').hidden = false; $('#carga-txt').textContent = 'Se cortó el video. Recargá la página: tu club está guardado.'; });
+  Juego.iniciar(rend); $('#ciudad').hidden = false; UI.barra(); UI.carteles(); Club.revisarSponsor(); $('#cargando').hidden = true; if (window.Nube) Nube.iniciar(); Juego.continuar();
+  let ant = performance.now(), fallas = 0; (function bucle(t) { requestAnimationFrame(bucle); const dt = Math.min(.25, Math.max(0, (t - ant) / 1000)); ant = t; try { Juego.cuadro(dt); Juego.calidad(dt); fallas = 0; } catch (e) { console.error(e); if (++fallas === 30) { try { Juego.aCiudad(); UI.aviso('Hubo un problema con el partido. Volviste al club.', 'mal'); } catch (x) { /* nada */ } } } })(ant);
+  setInterval(() => { if (Juego.modo === 'ciudad' && UI.st.panel === null) { UI.barra(); Juego.pista(); } if (Club.falloGuardar && !window.avisado) { window.avisado = 1; UI.aviso('Este navegador no deja guardar. Exportá tu partida desde Ajustes.', 'mal'); } }, 4000);
+})();
